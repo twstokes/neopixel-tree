@@ -25,7 +25,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:
 
 wifi:
   ssid: !secret wifi_ssid
@@ -39,16 +39,18 @@ wifi:
     ssid: "${friendly_name} Fallback"
     password: !secret fallback_ap_password
 
+captive_portal:
+
 mdns:
   disabled: false
 
 light:
-  - platform: neopixelbus
+  - platform: esp32_rmt_led_strip
     id: tree_light
     name: "${friendly_name}"
     pin: GPIO${data_pin}
-    type: GRB
-    variant: WS2812
+    channel_colors: GRB
+    chipset: WS2812
     num_leds: ${num_leds}
     gamma_correct: 2.8
     default_transition_length: 0.3s
