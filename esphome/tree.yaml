@@ -7,6 +7,8 @@ substitutions:
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
+  includes:
+    - tree_effects.h
   project:
     name: twstokes.neopixel_tree
     version: "2.0.0-esphome"
@@ -22,6 +24,65 @@ logger:
 api:
   encryption:
     key: !secret api_encryption_key
+  actions:
+    - action: set_tree_pixels
+      variables:
+        indices: int[]
+        colors: int[]
+      then:
+        - if:
+            condition:
+              lambda: |-
+                // An empty index list repeats the palette over the strip.
+                if (colors.empty() || colors.size() > ${num_leds}) return false;
+                if (!indices.empty() && indices.size() != colors.size()) return false;
+                for (const int index : indices)
+                  if (index < 0 || index >= ${num_leds}) return false;
+                for (const int color : colors)
+                  if (color < 0 || color > 0xFFFFFF) return false;
+                return true;
+            then:
+              - lambda: |-
+                  auto &frame = id(tree_pixel_frame);
+                  auto *light = id(tree_light);
+                  if (indices.empty()) {
+                    for (size_t i = 0; i < frame.size(); i++)
+                      frame[i] = colors[i % colors.size()];
+                  } else {
+                    if (!light->remote_values.is_on() || light->get_effect_name() != "Custom Pixels")
+                      frame.fill(0);
+                    for (size_t i = 0; i < indices.size(); i++)
+                      frame[indices[i]] = colors[i];
+                  }
+                  auto call = light->turn_on();
+                  call.set_effect("Custom Pixels");
+                  call.perform();
+              - api.respond:
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Invalid pixel frame. Indices are zero-based and must be below ${num_leds}. Supply at most ${num_leds} colors."
+
+    - action: set_ember_glow_palette
+      variables:
+        low: int
+        high: int
+      then:
+        - if:
+            condition:
+              lambda: return low >= 0 && low <= 0xFFFFFF && high >= 0 && high <= 0xFFFFFF;
+            then:
+              - lambda: |-
+                  id(ember_glow_low) = low;
+                  id(ember_glow_high) = high;
+                  auto call = id(tree_light).turn_on();
+                  call.set_effect("Ember Glow");
+                  call.perform();
+              - api.respond:
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "Ember Glow colors must be packed 24-bit RGB values."
 
 ota:
   - platform: esphome
@@ -44,6 +105,33 @@ captive_portal:
 mdns:
   disabled: false
 
+globals:
+  - id: tree_pixel_frame
+    type: std::array<uint32_t, ${num_leds}>
+    restore_value: false
+    initial_value: "std::array<uint32_t, ${num_leds}>{}"
+
+  - id: ember_glow_low
+    type: uint32_t
+    restore_value: false
+    initial_value: '0x410702'
+  - id: ember_glow_high
+    type: uint32_t
+    restore_value: false
+    initial_value: '0xFF6610'
+
+number:
+  - platform: template
+    id: tree_routine_speed
+    name: "Tree Routine Speed"
+    unit_of_measurement: "%"
+    min_value: 10
+    max_value: 400
+    step: 1
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+
 light:
   - platform: esp32_rmt_led_strip
     id: tree_light
@@ -55,27 +143,31 @@ light:
     gamma_correct: 2.8
     default_transition_length: 0.3s
     effects:
-      - addressable_rainbow:
+      - addressable_lambda:
           name: "Rainbow Flow"
-          speed: 8
-          width: 30
+          update_interval: 20ms
+          lambda: |-
+            static tree::Motion motion;
+            const float phase = motion.advance(initial_run, 31.25f, 256, id(tree_routine_speed).state);
+            for (int i = 0; i < it.size(); i++)
+              it[i] = ESPHSVColor(uint8_t(int(phase) + 256 * i / 30), 240, 255);
       - addressable_lambda:
           name: "Rainbow Cycle"
           update_interval: 20ms
           lambda: |-
-            static uint8_t offset = 0;
-            offset += 4;  // speed
+            static tree::Motion motion;
+            const float offset = motion.advance(initial_run, 200, 256, id(tree_routine_speed).state);
             const float stride = 255.0f / it.size();
             for (int i = 0; i < it.size(); i++) {
-              uint8_t hue = uint8_t(offset + (stride * i));
+              uint8_t hue = uint8_t(int(offset + stride * i));
               it[i] = ESPHSVColor(hue, 255, 255);
             }
       - addressable_lambda:
           name: "Theater Chase"
-          update_interval: 50ms
+          update_interval: 10ms
           lambda: |-
-            static uint8_t offset = 0;
-            offset = (offset + 1) % 3;
+            static tree::Motion motion;
+            const int offset = motion.advance(initial_run, 20, 3, id(tree_routine_speed).state);
             for (int i = 0; i < it.size(); i++) {
               if ((i + offset) % 3 == 0) {
                 it[i] = current_color;
@@ -85,17 +177,59 @@ light:
             }
       - addressable_lambda:
           name: "Candy Cane"
-          update_interval: 30ms
+          update_interval: 15ms
           lambda: |-
-            static uint16_t start = 0;
-            start++;
+            static tree::Motion motion;
+            const int offset = motion.advance(initial_run, 1000.0f / 90, 8, id(tree_routine_speed).state);
             for (int i = 0; i < it.size(); i++) {
-              bool white = ((i + (start / 3)) % 8) < 4;
+              bool white = ((i + offset) % 8) < 4;
               if (white) {
                 it[i] = Color(255, 255, 255);
               } else {
                 it[i] = Color(255, 32, 32);
               }
+            }
+      - addressable_lambda:
+          name: "Aurora"
+          update_interval: 20ms
+          lambda: |-
+            static tree::Motion motion;
+            const float phase = motion.advance(initial_run, 0.85f, 6.283185f, id(tree_routine_speed).state);
+            for (int i = 0; i < it.size(); i++) {
+              const float x = i * 0.15f;
+              const float wave = 0.5f + 0.5f * sinf(x - phase);
+              const uint8_t hue = 100 + 85 * (0.5f + 0.5f * sinf(x * 0.66f + phase));
+              it[i] = ESPHSVColor(hue, 220, 48 + 207 * wave * wave);
+            }
+      - addressable_lambda:
+          name: "Golden Comets"
+          update_interval: 15ms
+          lambda: |-
+            static tree::Motion motion;
+            const float phase = motion.advance(initial_run, 22, 26, id(tree_routine_speed).state);
+            for (int i = 0; i < it.size(); i++) {
+              const float tail = fmodf(phase - i + 26 * it.size(), 26);
+              const float glow = fmaxf(0, 1 - tail / 10);
+              it[i] = Color(18 + 237 * glow * glow, 5 + 167 * glow * glow, 2 + 64 * glow * glow);
+            }
+      - addressable_lambda:
+          name: "Ember Glow"
+          update_interval: 20ms
+          lambda: |-
+            static tree::Motion motion;
+            const float phase = motion.advance(initial_run, 1.35f, 6.283185f, id(tree_routine_speed).state);
+            const uint32_t low = id(ember_glow_low);
+            const uint32_t high = id(ember_glow_high);
+            auto blend = [low, high](int shift, float amount) -> uint8_t {
+              const int start = (low >> shift) & 255;
+              const int end = (high >> shift) & 255;
+              return start + (end - start) * amount;
+            };
+            for (int i = 0; i < it.size(); i++) {
+              const float glow = 0.5f + 0.25f * sinf(i * 0.21f - phase)
+                                       + 0.25f * sinf(i * 0.53f - 2 * phase);
+              const float squared_glow = glow * glow;
+              it[i] = Color(blend(16, glow), blend(8, squared_glow), blend(0, squared_glow));
             }
       - addressable_fireworks:
           name: "Firefly Sparkle"
@@ -107,6 +241,15 @@ light:
           name: "Random Sparkle"
           twinkle_probability: 3%
           progress_interval: 6ms
+      - addressable_lambda:
+          name: "Custom Pixels"
+          update_interval: 30ms
+          lambda: |-
+            const auto &frame = id(tree_pixel_frame);
+            for (int i = 0; i < it.size(); i++) {
+              const uint32_t rgb = frame[i];
+              it[i] = Color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+            }
 
 sensor:
   - platform: uptime
