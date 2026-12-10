@@ -28,3 +28,21 @@ You will get a single light entity named `NeoPixel Tree`. Use the standard brigh
 - Random Sparkle
 
 Additional telemetry entities are provided for Wi-Fi RSSI, uptime, IP address, and firmware version, plus a restart button.
+
+## Control the tree from Codex
+
+The local MCP server connects directly to the tree's encrypted ESPHome API. Run it on a computer that can reach the tree on TCP port 6053. It reads `api_encryption_key` and `static_ip` from the existing `secrets.yaml` beside `tree_mcp.py`. If the tree uses DHCP, set `TREE_HOST` to its current address or remove `static_ip` from the local secrets file to use `neopixel-tree.local`.
+
+From this directory, run the following with Python 3.11 or later and the Codex CLI installed.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-mcp.txt
+codex mcp add neopixel-tree -- "$PWD/.venv/bin/python" "$PWD/tree_mcp.py"
+```
+
+For a different device address, add `--env TREE_HOST=neopixel-tree.local` after `neopixel-tree` and before `--`. Other local MCP clients can launch the same Python command using stdio.
+
+Start a new local Codex session and try “What pattern is the tree running?”, “Make the tree purple at 40 percent,” or “Switch the tree to Candy Cane.” In the ChatGPT desktop app, open a Codex task on the same host and use **Dictate** in the composer to speak the same commands. [Codex MCP setup](https://learn.chatgpt.com/docs/extend/mcp) · [Voice dictation](https://learn.chatgpt.com/docs/prompting)
+
+`get_tree_state` reads the current settings and lists the patterns reported by the firmware. `set_tree` accepts power, brightness from 1–100 percent, solid hex colors, and pattern names. Use `pattern: "none"` to stop a pattern, or set a solid color to stop it and change the color in one call. Use `get_tree_state` after a command if you need to verify the new settings.
