@@ -123,7 +123,7 @@ globals:
 number:
   - platform: template
     id: tree_routine_speed
-    name: "Tree Routine Speed"
+    name: "Routine Speed"
     unit_of_measurement: "%"
     min_value: 10
     max_value: 400
@@ -135,7 +135,7 @@ number:
 light:
   - platform: esp32_rmt_led_strip
     id: tree_light
-    name: "${friendly_name}"
+    name: "Lighting"
     pin: GPIO${data_pin}
     channel_colors: GRB
     chipset: WS2812
@@ -253,20 +253,20 @@ light:
 
 sensor:
   - platform: uptime
-    name: "${friendly_name} Uptime"
+    name: "Uptime"
   - platform: wifi_signal
-    name: "${friendly_name} WiFi RSSI"
+    name: "WiFi RSSI"
     update_interval: 60s
 
 text_sensor:
   - platform: wifi_info
     ip_address:
-      name: "${friendly_name} IP"
+      name: "IP Address"
     ssid:
-      name: "${friendly_name} SSID"
+      name: "SSID"
   - platform: version
-    name: "${friendly_name} ESPHome Version"
+    name: "ESPHome Version"
 
 button:
   - platform: restart
-    name: "${friendly_name} Restart"
+    name: "Restart"

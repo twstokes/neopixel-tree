@@ -15,7 +15,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
-SPEED_CONTROL = "Tree Routine Speed"
+SPEED_NAMES = ("Routine Speed", "Tree Routine Speed")
 PIXEL_ACTION = "set_tree_pixels"
 EMBER_PALETTE_ACTION = "set_ember_glow_palette"
 CUSTOM_PATTERN = "Custom Pixels"
@@ -67,7 +67,7 @@ async def tree_connection() -> AsyncIterator[
             if len(lights) != 1:
                 raise RuntimeError("Expected exactly one light on the configured ESPHome tree.")
             speed = next(
-                (entity for entity in entities if isinstance(entity, NumberInfo) and entity.name == SPEED_CONTROL),
+                (entity for entity in entities if isinstance(entity, NumberInfo) and entity.name in SPEED_NAMES),
                 None,
             )
             yield client, lights[0], speed, {service.name: service for service in services}

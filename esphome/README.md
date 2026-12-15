@@ -30,7 +30,7 @@ You will get a single light entity named `NeoPixel Tree`. Use the standard brigh
 - Golden Comets
 - Ember Glow
 
-The **Tree Routine Speed** number entity sets the speed of Rainbow Flow, Rainbow Cycle, Theater Chase, Candy Cane, Aurora, Golden Comets, and Ember Glow. The range is 10–400%, with 100% as normal speed. The two sparkle effects use their built-in timing.
+The **Routine Speed** number entity sets the speed of Rainbow Flow, Rainbow Cycle, Theater Chase, Candy Cane, Aurora, Golden Comets, and Ember Glow. The range is 10–400%, with 100% as normal speed. The two sparkle effects use their built-in timing.
 
 Additional telemetry entities are provided for Wi-Fi RSSI, uptime, IP address, and firmware version, plus a restart button.
 
