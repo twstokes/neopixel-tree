@@ -1,6 +1,6 @@
 substitutions:
   name: neopixel-tree
-  friendly_name: "NeoPixel Tree"
+  friendly_name: "LED Christmas Tree"
   num_leds: "106"
   data_pin: "18"
 
@@ -97,7 +97,7 @@ wifi:
     gateway: !secret gateway
     subnet: !secret subnet
   ap:
-    ssid: "${friendly_name} Fallback"
+    ssid: "NeoPixel Tree Fallback"
     password: !secret fallback_ap_password
 
 captive_portal:
@@ -135,7 +135,8 @@ number:
 light:
   - platform: esp32_rmt_led_strip
     id: tree_light
-    name: "Lighting"
+    name: None
+    icon: mdi:pine-tree
     pin: GPIO${data_pin}
     channel_colors: GRB
     chipset: WS2812

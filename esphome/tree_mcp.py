@@ -37,7 +37,7 @@ class PixelEdit(PixelColor):
 mcp = FastMCP(
     "NeoPixel Tree",
     instructions=(
-        "Control the NeoPixel Tree. Use get_tree_state to read its current settings "
+        "Control the NeoPixel LED Christmas tree. Use get_tree_state to read its current settings "
         "and available patterns. Use set_tree for whole-tree settings and routine speed. "
         "Use set_tree_pixels for individual LEDs or a repeating palette. "
         "Use set_ember_glow_palette to run Ember Glow with custom colors."

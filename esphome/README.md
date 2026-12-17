@@ -19,7 +19,9 @@ The device will expose a fallback AP named `NeoPixel Tree Fallback` if it cannot
 
 ## Home Assistant controls
 
-You will get a single light entity named `NeoPixel Tree`. Use the standard brightness and color controls, and pick routines from the effect list:
+Open the **LED Christmas Tree** light for power, brightness, the color picker and effects. If you used the switch firmware, update dashboards and automations to target the light. Routine Speed remains a separate control.
+
+Available effects include
 - Rainbow Flow
 - Rainbow Cycle
 - Theater Chase
